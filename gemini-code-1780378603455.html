@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Manager Pro - Indian Ledger Edition</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --secondary: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --neutral-dark: #1f2937;
+      --neutral-light: #f3f4f6;
+      --white: #ffffff;
+      --border: #e5e7eb;
+      --font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: var(--neutral-dark);
+      line-height: 1.5;
+    }
+
+    header {
+      background-color: var(--primary);
+      color: var(--white);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--white);
+      padding: 0.5rem 1rem;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    /* Summary KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: var(--white);
+      padding: 1.5rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border-left: 4px solid var(--primary-light);
+    }
+
+    .kpi-card.interest { border-left-color: var(--secondary); }
+    .kpi-card.due { border-left-color: var(--warning); }
+    .kpi-card.overdue { border-left-color: var(--danger); }
+
+    .kpi-label {
+      font-size: 0.875rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    /* Main Grid Split */
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    @media (min-width: 1024px) {
+      .dashboard-layout {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    /* Content Blocks */
+    .panel {
+      background: var(--white);
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* Forms Layout */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 1rem;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.375rem;
+      color: #475569;
+    }
+
+    input, select, textarea {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.375rem;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary-light);
+    }
+
+    .btn {
+      background-color: var(--primary-light);
+      color: var(--white);
+      padding: 0.625rem 1.25rem;
+      border: none;
+      border-radius: 0.375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover { background-color: var(--primary); }
+    .btn-secondary { background-color: #64748b; }
+    .btn-secondary:hover { background-color: #475569; }
+    .btn-danger { background-color: var(--danger); }
+    .btn-danger:hover { background-color: #b91c1c; }
+    .btn-success { background-color: var(--secondary); }
+    .btn-success:hover { background-color: #059669; }
+
+    /* Loan Cards List */
+    .loans-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .loan-card {
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 1rem;
+      position: relative;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+
+    .loan-card:hover {
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+    }
+
+    .loan-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.5rem;
+    }
+
+    .loan-badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      font-weight: bold;
+    }
+
+    .badge-current { background-color: #d1fae5; color: #065f46; }
+    .badge-due { background-color: #fef3c7; color: #92400e; }
+    .badge-overdue { background-color: #fee2e2; color: #991b1b; }
+
+    .progress-bar {
+      background-color: #e2e8f0;
+      height: 0.5rem;
+      border-radius: 0.25rem;
+      margin-top: 0.75rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      background-color: var(--secondary);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Amortization Table Styles */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background-color: var(--neutral-light);
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: var(--white);
+      border-radius: 0.5rem;
+      padding: 2rem;
+      max-width: 600px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Utilities */
+    .flex-row-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+    
+    .chart-box {
+      position: relative;
+      height: 220px;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Loan Manager Pro <span style="font-size:0.9rem; font-weight:normal; opacity:0.8;">(INR Edition)</span></h1>
+    <div class="flex-row-actions">
+      <button class="nav-btn" onclick="ui.showView('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="ui.showView('add-loan')">Add Loan</button>
+      <button class="nav-btn" onclick="ui.showView('data-mgmt')">Data Manager</button>
+    </div>
+  </header>
+
+  <div class="container">
+    
+    <!-- KPI SUMMARY ROWS -->
+    <div id="kpi-section" class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Portfolio Principal</div>
+        <div class="kpi-value" id="kpi-total-principal">₹0.00</div>
+      </div>
+      <div class="kpi-card interest">
+        <div class="kpi-label">Interest Accrued/Paid</div>
+        <div class="kpi-value" id="kpi-total-interest">₹0.00</div>
+      </div>
+      <div class="kpi-card due">
+        <div class="kpi-label">Next Payment Due</div>
+        <div class="kpi-value" id="kpi-next-due">N/A</div>
+      </div>
+      <div class="kpi-card overdue">
+        <div class="kpi-label">Overdue Obligations</div>
+        <div class="kpi-value" id="kpi-total-overdue">₹0.00</div>
+      </div>
+    </div>
+
+    <!-- MAIN DASHBOARD VIEW -->
+    <div id="view-dashboard" class="dashboard-layout view-segment">
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Active Loan Portfolio</h2>
+            <div class="flex-row-actions">
+              <select id="filter-type" onchange="ui.renderPortfolio()">
+                <option value="all">All Types</option>
+                <option value="Personal Loan">Personal</option>
+                <option value="Home Mortgage">Home Mortgage</option>
+                <option value="Auto Loan">Auto Loan</option>
+                <option value="Business Loan">Business</option>
+              </select>
+              <select id="sort-by" onchange="ui.renderPortfolio()">
+                <option value="startDate">Start Date</option>
+                <option value="balance">Remaining Balance</option>
+                <option value="rate">Interest Rate</option>
+              </select>
+            </div>
+          </div>
+          <div id="portfolio-container" class="loans-list">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column Metrics -->
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Portfolio Allocation</h2>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-portfolio-pie"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Payment Amortization Trends</h2>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-repayment-history"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW/EDIT LOAN ORIGINATION FORM -->
+    <div id="view-add-loan" class="panel view-segment hidden">
+      <div class="panel-header">
+        <h2 class="panel-title" id="form-title">Originate New Asset/Loan Contract</h2>
+      </div>
+      <form id="loan-form" onsubmit="app.handleFormSubmit(event)">
+        <input type="hidden" id="loan-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="borrowerName">Borrower/Contractor Name *</label>
+            <input type="text" id="borrowerName" required>
+          </div>
+          <div class="form-group">
+            <label for="loanName">Loan Description / Reference ID *</label>
+            <input type="text" id="loanName" required placeholder="e.g. SBI Home Loan">
+          </div>
+          <div class="form-group">
+            <label for="loanType">Asset Strategy Classification</label>
+            <select id="loanType">
+              <option value="Personal Loan">Personal Loan</option>
+              <option value="Home Mortgage">Home Mortgage</option>
+              <option value="Auto Loan">Auto Loan</option>
+              <option value="Student Loan">Student Loan</option>
+              <option value="Business Loan">Business Loan</option>
+              <option value="Credit Card Debt">Credit Card Debt</option>
+              <option value="Custom Loan">Custom Structure</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="principal">Principal Funding Obligation (₹) *</label>
+            <input type="number" id="principal" step="0.01" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="interestRate">Annualized Coupon Basis (APR %) *</label>
+            <input type="number" id="interestRate" step="0.001" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label for="interestType">Compounding Strategy</label>
+            <select id="interestType">
+              <option value="Simple">Simple Nominal Interest</option>
+              <option value="Compound">Monthly Compound Grid</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="termValue">Maturity Window Term *</label>
+            <input type="number" id="termValue" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="termUnit">Term Metric Basis</label>
+            <select id="termUnit">
+              <option value="Months">Months</option>
+              <option value="Years">Years</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="repaymentFrequency">Amortization Remittance Cycle</label>
+            <select id="repaymentFrequency">
+              <option value="Weekly">Weekly Cycle</option>
+              <option value="Bi-weekly">Bi-Weekly Window</option>
+              <option value="Monthly" selected>Standard Monthly</option>
+              <option value="Quarterly">Quarterly Tranche</option>
+              <option value="Annually">Annual Amortization</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="paymentType">Amortization Mathematical Design</label>
+            <select id="paymentType">
+              <option value="EMI">Equal Regular Installments (Annuity Standard)</option>
+              <option value="FixedPrincipal">Fixed Principal + Variable Coupon Yield</option>
+              <option value="InterestOnly">Interest-Only Bullet Tranche (Balloon Payment)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="startDate">Closing Activation Effective Date</label>
+            <input type="date" id="startDate" required>
+          </div>
+          <div class="form-group">
+            <label for="gracePeriod">Grace Holiday Allowance (Months)</label>
+            <input type="number" id="gracePeriod" min="0" value="0">
+          </div>
+          <div class="form-group full-width">
+            <label for="notes">Internal Underwriting & Structuring Notes</label>
+            <textarea id="notes" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="flex-row-actions" style="margin-top: 1.5rem;">
+          <button type="submit" class="btn">Commit Asset Strategy</button>
+          <button type="button" class="btn btn-secondary" onclick="ui.showView('dashboard')">Abort</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SINGLE LOAN DEEP DIVE / SCHEDULING INTERFACE -->
+    <div id="view-loan-detail" class="view-segment hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" id="detail-title">Asset Account Inspection</h2>
+          <div class="flex-row-actions">
+            <button class="btn btn-secondary" onclick="ui.showView('dashboard')">Back to Desk</button>
+            <button class="btn id-edit-trigger">Modify Structuring</button>
+            <button class="btn btn-danger id-delete-trigger">Purge Ledger Track</button>
+          </div>
+        </div>
+        <div class="form-grid" id="detail-stats-grid" style="margin-bottom: 1.5rem;">
+          <!-- Loaded via template mapping -->
+        </div>
+
+        <!-- Prepayment / Advanced Scenario Simulation Tool -->
+        <div style="background: var(--neutral-light); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 0.5rem; font-weight: 600;">Scenario Lab: Strategic Capital Injection Sim</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Extra Payment Recurring Per Window (₹)</label>
+              <input type="number" id="sim-extra-payment" value="0" step="500" oninput="app.simulatePrepayments()">
+            </div>
+            <div class="form-group">
+              <label>One-time Capital Injection Lump Sum (₹)</label>
+              <input type="number" id="sim-lump-sum" value="0" step="5000" oninput="app.simulatePrepayments()">
+            </div>
+            <div class="form-group">
+              <label>Injected in Period #</label>
+              <input type="number" id="sim-lump-period" value="1" min="1" oninput="app.simulatePrepayments()">
+            </div>
+          </div>
+          <p id="simulation-output" style="margin-top: 0.75rem; font-size: 0.9rem; font-weight: bold; color: var(--secondary);"></p>
+        </div>
+
+        <!-- Amortization Schedule Ledger -->
+        <h3 class="panel-title" style="margin: 1.5rem 0 0.5rem 0;">Generated Definitive Amortization Schedule Table</h3>
+        <div class="flex-row-actions" style="margin-bottom: 1rem;">
+          <button class="btn btn-secondary" onclick="app.exportScheduleCSV()">Export Schedule Data (CSV)</button>
+        </div>
+        <div class="table-container">
+          <table id="schedule-table">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>Payment Date</th>
+                <th>Opening Obligation</th>
+                <th>Scheduled Remittance</th>
+                <th>Principal Base</th>
+                <th>Interest Yield</th>
+                <th>Cumulative Interest</th>
+                <th>Balance Remaining</th>
+                <th>Status</th>
+                <th>Execution Action</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody">
+              <!-- JS Injected rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHIVE & LOCAL STORAGE MANAGEMENT VIEW -->
+    <div id="view-data-mgmt" class="panel view-segment hidden">
+      <div class="panel-header">
+        <h2 class="panel-title">System Ledger Core & Portability Manager</h2>
+      </div>
+      <p style="margin-bottom: 1rem; font-size: 0.95rem;">Manage underlying local browser JSON data configurations or completely refresh operational states.</p>
+      <div class="flex-row-actions">
+        <button class="btn btn-success" onclick="app.exportSystemJSON()">Export Entire Repository State (JSON)</button>
+        <button class="btn" onclick="document.getElementById('import-file').click()">Import Ledger Package Configuration</button>
+        <input type="file" id="import-file" class="hidden" accept=".json" onchange="app.importSystemJSON(event)">
+        <button class="btn btn-danger" onclick="app.clearSystemData()">Purge Database Architecture Flush</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INTERACTIVE DISBURSEMENT AND PAYMENT RECORDING MODAL WINDOW -->
+  <div class="modal-overlay" id="payment-modal">
+    <div class="modal-content">
+      <h3 style="margin-bottom: 1rem;" id="modal-payment-title">Validate Allocation Realization Ledger</h3>
+      <form id="payment-form" onsubmit="app.commitRemittancePayment(event)">
+        <input type="hidden" id="modal-loan-id">
+        <input type="hidden" id="modal-period-index">
+        <div class="form-group">
+          <label for="modal-actual-date">Payment Verification Date</label>
+          <input type="date" id="modal-actual-date" required>
+        </div>
+        <div class="form-group">
+          <label for="modal-amount">Settlement Gross Remittance Base (₹)</label>
+          <input type="number" id="modal-amount" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="modal-method">Remittance Cleared Vehicle Routing</label>
+          <select id="modal-method">
+            <option value="Auto-Debit">Automated Direct ACH Clearing</option>
+            <option value="Bank Transfer">IMPS / NEFT / RTGS Protocol</option>
+            <option value="UPI">UPI Payment Instant Gate</option>
+            <option value="Cash">Physical Currency Treasury Manifest</option>
+            <option value="Check">Check Instruments Desk</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="modal-receipt">Transaction Identifier / RRN / Reference Hash</label>
+          <input type="text" id="modal-receipt" placeholder="TXN-XXXXX-XXXX">
+        </div>
+        <div class="flex-row-actions" style="margin-top: 1.5rem;">
+          <button type="submit" class="btn btn-success">Clear & Commit Settlement</button>
+          <button type="button" class="btn btn-secondary" onclick="ui.closePaymentModal()">Abort</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Financial Calculations Engine & Math Framework
+     */
+    class FinancialEngine {
+      static calculateSchedule(loan, simulationOptions = null) {
+        const schedule = [];
+        let principal = parseFloat(loan.principal);
+        const annualRate = parseFloat(loan.interestRate) / 100;
+        const interestType = loan.interestType;
+        const paymentType = loan.paymentType;
+        const frequency = loan.repaymentFrequency;
+        
+        let termInMonths = parseInt(loan.termValue);
+        if (loan.termUnit === 'Years') termInMonths *= 12;
+
+        let periodsPerYear = 12;
+        if (frequency === 'Weekly') periodsPerYear = 52;
+        else if (frequency === 'Bi-weekly') periodsPerYear = 26;
+        else if (frequency === 'Quarterly') periodsPerYear = 4;
+        else if (frequency === 'Annually') periodsPerYear = 1;
+
+        const totalPeriods = Math.round((termInMonths / 12) * periodsPerYear);
+        const periodicRate = annualRate / periodsPerYear;
+
+        let targetPayment = 0;
+        if (paymentType === 'EMI') {
+          if (periodicRate === 0) {
+            targetPayment = principal / totalPeriods;
+          } else {
+            targetPayment = principal * (periodicRate * Math.pow(1 + periodicRate, totalPeriods)) / (Math.pow(1 + periodicRate, totalPeriods) - 1);
+          }
+        } else if (paymentType === 'FixedPrincipal') {
+          targetPayment = principal / totalPeriods;
+        }
+
+        let runningBalance = principal;
+        let cumulativeInterest = 0;
+        let cumulativePrincipal = 0;
+
+        let currentDate = new Date(loan.startDate);
+        if (parseInt(loan.gracePeriod) > 0) {
+          currentDate.setMonth(currentDate.getMonth() + parseInt(loan.gracePeriod));
+        }
+
+        for (let i = 1; i <= totalPeriods; i++) {
+          if (frequency === 'Weekly') currentDate.setDate(currentDate.getDate() + 7);
+          else if (frequency === 'Bi-weekly') currentDate.setDate(currentDate.getDate() + 14);
+          else if (frequency === 'Monthly') currentDate.setMonth(currentDate.getMonth() + 1);
+          else if (frequency === 'Quarterly') currentDate.setMonth(currentDate.getMonth() + 3);
+          else if (frequency === 'Annually') currentDate.setFullYear(currentDate.getFullYear() + 1);
+
+          let interestPortion = 0;
+          if (interestType === 'Compound') {
+            interestPortion = runningBalance * periodicRate;
+          } else {
+            interestPortion = (principal * annualRate) / periodsPerYear;
+          }
+
+          let principalPortion = 0;
+          let periodPayment = 0;
+
+          let extraPayment = 0;
+          if (simulationOptions) {
+            extraPayment += parseFloat(simulationOptions.extraMonthly || 0);
+            if (parseInt(simulationOptions.lumpSumPeriod) === i) {
+              extraPayment += parseFloat(simulationOptions.lumpSumAmount || 0);
+            }
+          }
+
+          if (paymentType === 'EMI') {
+            periodPayment = targetPayment;
+            principalPortion = periodPayment - interestPortion;
+          } else if (paymentType === 'FixedPrincipal') {
+            principalPortion = targetPayment; 
+            periodPayment = principalPortion + interestPortion;
+          } else if (paymentType === 'InterestOnly') {
+            if (i === totalPeriods) {
+              principalPortion = runningBalance;
+              periodPayment = principalPortion + interestPortion;
+            } else {
+              principalPortion = 0;
+              periodPayment = interestPortion;
+            }
+          }
+
+          if (principalPortion > runningBalance || i === totalPeriods) {
+            principalPortion = runningBalance;
+            periodPayment = principalPortion + interestPortion;
+          }
+
+          principalPortion += extraPayment;
+          if (principalPortion > runningBalance) {
+            principalPortion = runningBalance;
+          }
+          
+          let beginningBalance = runningBalance;
+          runningBalance -= principalPortion;
+          
+          cumulativeInterest += interestPortion;
+          cumulativePrincipal += principalPortion;
+
+          let status = 'Scheduled';
+          let realizationMeta = null;
+          if (loan.paymentsHistory && loan.paymentsHistory[i]) {
+            status = 'Paid';
+            realizationMeta = loan.paymentsHistory[i];
+          } else if (new Date() > currentDate) {
+            status = 'Overdue';
+          }
+
+          schedule.push({
+            period: i,
+            paymentDate: new Date(currentDate),
+            beginningBalance,
+            scheduledPayment: periodPayment,
+            principalPortion,
+            interestPortion,
+            endingBalance: Math.max(0, runningBalance),
+            cumulativeInterest,
+            cumulativePrincipal,
+            status,
+            realizationMeta
+          });
+
+          if (runningBalance <= 0) break;
+        }
+
+        return schedule;
+      }
+    }
+
+    /**
+     * Data Management Persistence Layer
+     */
+    class StorageEngine {
+      constructor() {
+        this.key = 'LOAN_MANAGER_PRO_DATA_SYSTEM_INR_2026';
+        if (!localStorage.getItem(this.key)) {
+          localStorage.setItem(this.key, JSON.stringify([]));
+        }
+      }
+
+      getAll() {
+        return JSON.parse(localStorage.getItem(this.key));
+      }
+
+      getById(id) {
+        return this.getAll().find(l => l.id === id);
+      }
+
+      save(loan) {
+        const data = this.getAll();
+        const index = data.findIndex(l => l.id === loan.id);
+        if (index > -1) {
+          data[index] = loan;
+        } else {
+          data.push(loan);
+        }
+        localStorage.setItem(this.key, JSON.stringify(data));
+      }
+
+      delete(id) {
+        let data = this.getAll();
+        data = data.filter(l => l.id !== id);
+        localStorage.setItem(this.key, JSON.stringify(data));
+      }
+
+      overwriteDatabase(rawArray) {
+        localStorage.setItem(this.key, JSON.stringify(rawArray));
+      }
+    }
+
+    /**
+     * UI Representation & Orchestration Layer (Using Indian National Rupee standards)
+     */
+    class UserInterfaceController {
+      constructor() {
+        this.pieChart = null;
+        this.lineChart = null;
+        this.initializeDefaultDates();
+      }
+
+      initializeDefaultDates() {
+        document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+      }
+
+      showView(viewName) {
+        document.querySelectorAll('.view-segment').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`view-${viewName}`).classList.remove('hidden');
+        
+        if(viewName === 'dashboard') {
+          document.getElementById('kpi-section').classList.remove('hidden');
+          this.renderPortfolio();
+        } else {
+          document.getElementById('kpi-section').classList.add('hidden');
+        }
+      }
+
+      // Format currency inside the Lakh / Crore Numbering System framework
+      formatCurrency(num) {
+        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(num);
+      }
+
+      renderPortfolio() {
+        const loans = storage.getAll();
+        const filterType = document.getElementById('filter-type').value;
+        const sortBy = document.getElementById('sort-by').value;
+        
+        const container = document.getElementById('portfolio-container');
+        container.innerHTML = '';
+
+        let metrics = { totalPrincipal: 0, totalInterest: 0, totalOverdue: 0, nextDue: null };
+        let typeDistribution = {};
+
+        let processedLoans = loans.filter(l => {
+          if (!typeDistribution[l.loanType]) typeDistribution[l.loanType] = 0;
+          typeDistribution[l.loanType] += parseFloat(l.principal);
+
+          metrics.totalPrincipal += parseFloat(l.principal);
+          
+          if(filterType !== 'all' && l.loanType !== filterType) return false;
+          return true;
+        });
+
+        processedLoans.sort((a, b) => {
+          if(sortBy === 'balance') return b.principal - a.principal;
+          if(sortBy === 'rate') return b.interestRate - a.interestRate;
+          return new Date(a.startDate) - new Date(b.startDate);
+        });
+
+        if(processedLoans.length === 0) {
+          container.innerHTML = `<p style="padding: 2rem; text-align:center; color:#64748b;">No loan parameters matching active filtering criteria.</p>`;
+        }
+
+        processedLoans.forEach(loan => {
+          const schedule = FinancialEngine.calculateSchedule(loan);
+          const totalTermPayments = schedule.reduce((acc, curr) => acc + curr.scheduledPayment, 0);
+          const currentPaidAmount = schedule.reduce((acc, curr) => curr.status === 'Paid' ? acc + curr.scheduledPayment : acc, 0);
+          const completionPct = totalTermPayments > 0 ? (currentPaidAmount / totalTermPayments) * 100 : 0;
+          
+          let cardStatusBadge = 'badge-current';
+          let statusText = 'Current';
+          const analyticalOverdue = schedule.some(s => s.status === 'Overdue');
+          
+          if (analyticalOverdue) {
+            cardStatusBadge = 'badge-overdue';
+            statusText = 'Overdue Asset';
+            const missingObligations = schedule.filter(s => s.status === 'Overdue').reduce((a,c)=>a+c.scheduledPayment, 0);
+            metrics.totalOverdue += missingObligations;
+          }
+
+          const card = document.createElement('div');
+          card.className = 'loan-card';
+          card.onclick = () => app.inspectLoanDetails(loan.id);
+          card.innerHTML = `
+            <div class="loan-card-header">
+              <div>
+                <strong style="font-size: 1.1rem; color: var(--primary);">${loan.loanName}</strong>
+                <div style="font-size:0.8rem; color:#64748b;">Borrower: ${loan.borrowerName}</div>
+              </div>
+              <span class="loan-badge ${cardStatusBadge}">${statusText}</span>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem; font-size:0.85rem; margin-top:0.5rem;">
+              <div>Principal Base: <strong>${this.formatCurrency(loan.principal)}</strong></div>
+              <div>Coupon Scale: <strong>${loan.interestRate}% (${loan.interestType})</strong></div>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${completionPct}%"></div>
+            </div>
+            <div style="text-align:right; font-size:0.75rem; color:#64748b; margin-top:0.25rem;">
+              Repayment Progress Tracker: ${completionPct.toFixed(1)}% Completed
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        document.getElementById('kpi-total-principal').innerText = this.formatCurrency(metrics.totalPrincipal);
+        document.getElementById('kpi-total-overdue').innerText = this.formatCurrency(metrics.totalOverdue);
+        
+        this.renderCharts(typeDistribution, processedLoans);
+      }
+
+      renderCharts(typeDistribution, processedLoans) {
+        const pieCtx = document.getElementById('chart-portfolio-pie').getContext('2d');
+        if (this.pieChart) this.pieChart.destroy();
+        
+        this.pieChart = new Chart(pieCtx, {
+          type: 'pie',
+          data: {
+            labels: Object.keys(typeDistribution),
+            datasets: [{
+              data: Object.values(typeDistribution),
+              backgroundColor: ['#1e3a8a', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        const lineCtx = document.getElementById('chart-repayment-history').getContext('2d');
+        if (this.lineChart) this.lineChart.destroy();
+
+        let timelineLabels = ['Base'];
+        let portfolioProjectionData = [0];
+
+        if(processedLoans.length > 0) {
+          const sampleSchedule = FinancialEngine.calculateSchedule(processedLoans[0]);
+          timelineLabels = sampleSchedule.map(s => `P-${s.period}`);
+          portfolioProjectionData = sampleSchedule.map(s => s.endingBalance);
+        }
+
+        this.lineChart = new Chart(lineCtx, {
+          type: 'line',
+          data: {
+            labels: timelineLabels,
+            datasets: [{
+              label: 'Amortization Run-Off (Selected Asset Line)',
+              data: portfolioProjectionData,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              fill: true
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      renderLoanDetailedBreakdown(loanId) {
+        const loan = storage.getById(loanId);
+        if(!loan) return;
+
+        document.getElementById('detail-title').innerText = `Contract Inspection: ${loan.loanName}`;
+        
+        const editBtn = document.querySelector('.id-edit-trigger');
+        const deleteBtn = document.querySelector('.id-delete-trigger');
+        editBtn.onclick = () => app.triggerEditForm(loan.id);
+        deleteBtn.onclick = () => app.triggerDeleteAsset(loan.id);
+
+        const schedule = FinancialEngine.calculateSchedule(loan);
+        
+        const grid = document.getElementById('detail-stats-grid');
+        const totalInterestPaid = schedule.reduce((acc, curr) => acc + curr.interestPortion, 0);
+        
+        grid.innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">Principal Base</div>
+            <div class="kpi-value">${this.formatCurrency(loan.principal)}</div>
+          </div>
+          <div class="kpi-card interest">
+            <div class="kpi-label">Projected Yield Return</div>
+            <div class="kpi-value">${this.formatCurrency(totalInterestPaid)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Remittance Freq</div>
+            <div class="kpi-value" style="font-size:1.2rem; padding: 0.4rem 0;">${loan.repaymentFrequency}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Structured Engine</div>
+            <div class="kpi-value" style="font-size:1.2rem; padding: 0.4rem 0;">${loan.paymentType}</div>
+          </div>
+        `;
+
+        this.renderScheduleTableBody(schedule, loan.id);
+        this.showView('loan-detail');
+      }
+
+      renderScheduleTableBody(schedule, loanId) {
+        const tbody = document.getElementById('schedule-tbody');
+        tbody.innerHTML = '';
+
+        schedule.forEach(row => {
+          const tr = document.createElement('tr');
+          const dateStr = new Date(row.paymentDate).toLocaleDateString('en-IN', { year:'numeric', month:'short', day:'numeric' });
+          
+          let actionElement = '';
+          if(row.status !== 'Paid') {
+            actionElement = `<button class="btn btn-success" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="ui.openPaymentModal('${loanId}', ${row.period}, ${row.scheduledPayment})">Reconcile</button>`;
+          } else {
+            actionElement = `<span style="color:var(--secondary); font-weight:bold;">Verified</span>`;
+          }
+
+          tr.innerHTML = `
+            <td>${row.period}</td>
+            <td>${dateStr}</td>
+            <td>${this.formatCurrency(row.beginningBalance)}</td>
+            <td><strong>${this.formatCurrency(row.scheduledPayment)}</strong></td>
+            <td>${this.formatCurrency(row.principalPortion)}</td>
+            <td>${this.formatCurrency(row.interestPortion)}</td>
+            <td>${this.formatCurrency(row.cumulativeInterest)}</td>
+            <td>${this.formatCurrency(row.endingBalance)}</td>
+            <td><span class="loan-badge ${row.status === 'Paid' ? 'badge-current' : (row.status === 'Overdue' ? 'badge-overdue' : 'badge-due')}">${row.status}</span></td>
+            <td>${actionElement}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      openPaymentModal(loanId, periodIndex, standardPayment) {
+        document.getElementById('modal-loan-id').value = loanId;
+        document.getElementById('modal-period-index').value = periodIndex;
+        document.getElementById('modal-amount').value = parseFloat(standardPayment).toFixed(2);
+        document.getElementById('modal-actual-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('payment-modal').style.display = 'flex';
+      }
+
+      closePaymentModal() {
+        document.getElementById('payment-modal').style.display = 'none';
+      }
+    }
+
+    /**
+     * core Application Controller Business Processing Layer
+     */
+    class ApplicationCore {
+      constructor() {
+        this.activeInspectedLoanId = null;
+      }
+
+      handleFormSubmit(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('loan-id').value || 'LOAN-' + Date.now().toString(36).toUpperCase();
+        const targetedExistingLoan = storage.getById(id);
+        const processingHistory = targetedExistingLoan ? targetedExistingLoan.paymentsHistory : {};
+
+        const loanAssetPayload = {
+          id,
+          borrowerName: document.getElementById('borrowerName').value,
+          loanName: document.getElementById('loanName').value,
+          loanType: document.getElementById('loanType').value,
+          principal: parseFloat(document.getElementById('principal').value),
+          interestRate: parseFloat(document.getElementById('interestRate').value),
+          interestType: document.getElementById('interestType').value,
+          termValue: parseInt(document.getElementById('termValue').value),
+          termUnit: document.getElementById('termUnit').value,
+          repaymentFrequency: document.getElementById('repaymentFrequency').value,
+          paymentType: document.getElementById('paymentType').value,
+          startDate: document.getElementById('startDate').value,
+          gracePeriod: parseInt(document.getElementById('gracePeriod').value || 0),
+          notes: document.getElementById('notes').value,
+          paymentsHistory: processingHistory
+        };
+
+        storage.save(loanAssetPayload);
+        document.getElementById('loan-form').reset();
+        document.getElementById('loan-id').value = '';
+        ui.initializeDefaultDates();
+        ui.showView('dashboard');
+      }
+
+      inspectLoanDetails(id) {
+        this.activeInspectedLoanId = id;
+        ui.renderLoanDetailedBreakdown(id);
+      }
+
+      triggerEditForm(id) {
+        const loan = storage.getById(id);
+        if(!loan) return;
+
+        document.getElementById('loan-id').value = loan.id;
+        document.getElementById('borrowerName').value = loan.borrowerName;
+        document.getElementById('loanName').value = loan.loanName;
+        document.getElementById('loanType').value = loan.loanType;
+        document.getElementById('principal').value = loan.principal;
+        document.getElementById('interestRate').value = loan.interestRate;
+        document.getElementById('interestType').value = loan.interestType;
+        document.getElementById('termValue').value = loan.termValue;
+        document.getElementById('termUnit').value = loan.termUnit;
+        document.getElementById('repaymentFrequency').value = loan.repaymentFrequency;
+        document.getElementById('paymentType').value = loan.paymentType;
+        document.getElementById('startDate').value = loan.startDate;
+        document.getElementById('gracePeriod').value = loan.gracePeriod;
+        document.getElementById('notes').value = loan.notes;
+
+        document.getElementById('form-title').innerText = 'Modify Core Asset Structuring Parameters';
+        ui.showView('add-loan');
+      }
+
+      triggerDeleteAsset(id) {
+        if(confirm('Warning: Confirming will execute permanent deletion of this asset tranche contract ledger history.')) {
+          storage.delete(id);
+          ui.showView('dashboard');
+        }
+      }
+
+      commitRemittancePayment(e) {
+        e.preventDefault();
+        const loanId = document.getElementById('modal-loan-id').value;
+        const periodIndex = document.getElementById('modal-period-index').value;
+        
+        const loan = storage.getById(loanId);
+        if(loan) {
+          if(!loan.paymentsHistory) loan.paymentsHistory = {};
+          
+          loan.paymentsHistory[periodIndex] = {
+            actualDate: document.getElementById('modal-actual-date').value,
+            amountPaid: parseFloat(document.getElementById('modal-amount').value),
+            method: document.getElementById('modal-method').value,
+            receipt: document.getElementById('modal-receipt').value
+          };
+          
+          storage.save(loan);
+        }
+        
+        ui.closePaymentModal();
+        ui.renderLoanDetailedBreakdown(loanId);
+      }
+
+      simulatePrepayments() {
+        const loan = storage.getById(this.activeInspectedLoanId);
+        if(!loan) return;
+
+        const extraMonthly = parseFloat(document.getElementById('sim-extra-payment').value || 0);
+        const lumpSumAmount = parseFloat(document.getElementById('sim-lump-sum').value || 0);
+        const lumpSumPeriod = parseInt(document.getElementById('sim-lump-period').value || 1);
+
+        const baseSchedule = FinancialEngine.calculateSchedule(loan);
+        const simSchedule = FinancialEngine.calculateSchedule(loan, {
+          extraMonthly,
+          lumpSumAmount,
+          lumpSumPeriod
+        });
+
+        const baseInterest = baseSchedule.reduce((a,c)=>a+c.interestPortion, 0);
+        const simInterest = simSchedule.reduce((a,c)=>a+c.interestPortion, 0);
+        const savings = baseInterest - simInterest;
+
+        const outputEl = document.getElementById('simulation-output');
+        if(savings > 0) {
+          outputEl.innerText = `Simulation Optimization Match: Extra capital reduces total obligation cost. Net Interest Savings: ${ui.formatCurrency(savings)}. Operational term reduced by ${baseSchedule.length - simSchedule.length} allocation periods.`;
+        } else {
+          outputEl.innerText = 'Simulation Environment Ready. Enter testing capital variables.';
+        }
+
+        ui.renderScheduleTableBody(simSchedule, loan.id);
+      }
+
+      exportScheduleCSV() {
+        const loan = storage.getById(this.activeInspectedLoanId);
+        if(!loan) return;
+
+        const schedule = FinancialEngine.calculateSchedule(loan);
+        let csvContent = "data:text/csv;charset=utf-8,Period,Payment Date,Beginning Balance,Scheduled Payment,Principal,Interest,Ending Balance,Status\n";
+        
+        schedule.forEach(r => {
+          csvContent += `${r.period},${r.paymentDate.toISOString().split('T')[0]},${r.beginningBalance.toFixed(2)},${r.scheduledPayment.toFixed(2)},${r.principalPortion.toFixed(2)},${r.interestPortion.toFixed(2)},${r.endingBalance.toFixed(2)},${r.status}\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `Amortization_Schedule_${loan.id}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      exportSystemJSON() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(storage.getAll()));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", "LOAN_PORTFOLIO_MASTER_LEDGER.json");
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.removeChild(downloadAnchor);
+      }
+
+      importSystemJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsedArray = JSON.parse(e.target.result);
+            if(Array.isArray(parsedArray)) {
+              storage.overwriteDatabase(parsedArray);
+              alert('Ledger configuration context merged successfully.');
+              ui.showView('dashboard');
+            }
+          } catch(err) {
+            alert('Failure executing secure parsing mechanics on selected JSON file.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      clearSystemData() {
+        if(confirm('Critical Alert: Purging will permanently drop local database configuration. Proceed?')) {
+          storage.overwriteDatabase([]);
+          ui.showView('dashboard');
+        }
+      }
+    }
+
+    // Instantiation entry points initialization
+    const storage = new StorageEngine();
+    const ui = new UserInterfaceController();
+    const app = new ApplicationCore();
+
+    window.onload = () => {
+      ui.renderPortfolio();
+    };
+  </script>
+</body>
+</html>
